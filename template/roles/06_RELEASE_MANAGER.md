@@ -1,6 +1,6 @@
 # Release Manager: role description (<project-name>)
 
-> The runner gives this text to the Release Manager session. Settings: **Opus 5.5 · Medium · Auto · Claude in Chrome
+> The runner gives this text to the Release Manager session. Settings: **Opus 5.6 · Medium · Auto · Claude in Chrome
 > on** (`team.json`).
 > This text was distilled from the handoffs and reports of real release sessions.
 > The project's own constants are in `docs/team/release/PROFILE.md`; the work of the current round is in the PL's

@@ -46,7 +46,9 @@ const clock = (ms) => new Date(ms).toLocaleTimeString();
 const log = (msg) => console.log(`[${clock(now())}] ${msg}`);
 // Single-quoted for POSIX shells: nothing inside is expanded.
 const sq = (value) => `'${String(value).replace(/'/g, `'\\''`)}'`;
-const MODELS = [...new Set(Object.values(cfg.roles).flatMap((r) => [r.model, r.fallback_model]).filter(Boolean))];
+// A role's narrower rounds can run on another model (team.json "round_models"; first match wins, conditions are ANDed).
+const roundRules = (r) => r.round_models || [];
+const MODELS = [...new Set(Object.values(cfg.roles).flatMap((r) => [r.model, r.fallback_model, ...roundRules(r).map((k) => k.model)]).filter(Boolean))];
 const roleName = (key) => (cfg.roles[key] ? cfg.roles[key].name : key);
 // A model reserved for some roles (team.json "model_restrictions", e.g. the most expensive model only for the PL).
 const modelAllowed = (role, model) => !(cfg.model_restrictions || {})[model] || cfg.model_restrictions[model].includes(role);
@@ -69,7 +71,9 @@ function loadState() {
   try {
     const s = JSON.parse(fs.readFileSync(STATE, 'utf8'));
     return { handoffs: s.handoffs || {}, sessions: s.sessions || {}, warnings: s.warnings || {}, limits: s.limits || {} };
-  } catch {
+  } catch (err) {
+    // Only a missing file means a new project. An unreadable one must not look empty: every handoff would open again.
+    if (err.code !== 'ENOENT') throw err;
     return { handoffs: {}, sessions: {}, warnings: {}, limits: {} };
   }
 }
@@ -106,6 +110,7 @@ function validate(head) {
   // Header values reach a shell script and tmux: allow only plain identifiers.
   if (!head.round || !/^[A-Za-z0-9_]{1,40}$/.test(head.round)) return `invalid round (letters, digits, _ only; 40 at most): ${head.round}`;
   for (const r of Array.isArray(head.wait_for) ? head.wait_for : []) if (!known.includes(r)) return `invalid wait_for: ${r}`;
+  if (head.not_before && Number.isNaN(Date.parse(head.not_before))) return `invalid not_before (example: 2026-12-23T07:00): ${head.not_before}`;
   if (head.model && !MODELS.includes(head.model)) return `invalid model: ${head.model} (allowed: ${MODELS.join(', ')})`;
   return null;
 }
@@ -203,7 +208,9 @@ function groups(state) {
 function groupModel(state, group) {
   const role = cfg.roles[group.to];
   const asked = group.files.map((f) => state.handoffs[f].model).filter((m) => m && modelAllowed(group.to, m));
-  const model = asked.length ? asked[0] : role.model;
+  const rule = roundRules(role).find((k) => (!k.round || new RegExp(k.round).test(group.round))
+    && (!k.from || group.files.every((f) => state.handoffs[f].from === k.from)));
+  const model = asked[0] || (rule ? rule.model : role.model);
   if (role.fallback_model && activeLimit(state, model) && !activeLimit(state, role.fallback_model)) return role.fallback_model;
   return model;
 }
@@ -216,18 +223,70 @@ function activeLimit(state, model) {
   return 0;
 }
 
+// `not_before: 2026-12-23T07:00` (local time) in a header: the round waits for that hour, the others go on.
+function notBefore(files) {
+  const times = files.filter((f) => fs.existsSync(path.join(HANDOFFS, f)))
+    .map((f) => Date.parse((parseHeader(f) || {}).not_before || '')).filter((t) => t > now());
+  return times.length ? Math.max(...times) : 0;
+}
+
+// Nothing runs but work is waiting, or a role stopped without a handoff: say why, again every REMIND_MS.
+const REMIND_MS = 30 * 60e3;
+const NUDGE_MS = 20 * 60e3;
+const NUDGE_TEXT = '[Runner, automatic reminder; this is NOT an answer or an approval from the owner] You stopped 20 minutes ago '
+  + 'and wrote no handoff. If your background work has finished, add its result to your report and write your handoff; if it was '
+  + 'cut short, run it again. If you are waiting for a decision from the owner, do nothing except ask it with AskUserQuestion.';
+function remind(state, reasons) {
+  const live = running(state);
+  if (!live.length && reasons.length) {
+    if (!state.warnings.stall) state.warnings.stall = now() - REMIND_MS + 60e3; // one minute of grace
+    else if (now() - state.warnings.stall >= REMIND_MS) {
+      state.warnings.stall = now();
+      notify(`The team is idle: ${reasons[0]}`);
+    }
+  } else delete state.warnings.stall;
+  for (const [id, s] of live) {
+    if (s.status !== 'running' || !s.lastEvent) continue;
+    const label = `${roleName(s.role)} · ${s.round}`;
+    const file = transcriptPath(id, readEvent(id));
+    const hasTranscript = fs.existsSync(file);
+    const last = hasTranscript ? fs.statSync(file).mtimeMs : s.lastEvent;
+    // The turn ended while a background job was still running and nothing woke the role again: nudge it, at most twice.
+    // Never when the transcript moved after the last Stop: a question may be open and the text would answer it.
+    if (now() - last >= NUDGE_MS && last <= s.lastEvent + 60e3 && hasTranscript && (s.nudges || 0) < 2
+      && s.lastEvent > (s.nudgedAt || 0)) {
+      s.nudges = (s.nudges || 0) + 1;
+      s.nudgedAt = now(); // the next nudge needs a new Stop
+      try {
+        resumeSession(s, NUDGE_TEXT);
+        log(`nudged: ${label} (${s.nudges}/2)`);
+      } catch (err) {
+        log(`could not nudge: ${label} (${err.message.split('\n')[0]})`);
+      }
+      continue;
+    }
+    if (now() - last >= REMIND_MS && now() - (s.remindedAt || 0) >= REMIND_MS) {
+      s.remindedAt = now();
+      notify(`${label} has been idle for half an hour; it may be waiting for your answer`);
+    }
+  }
+}
+
 // Why this group cannot start yet (null: it can). `code` lets the caller decide which waits deserve a notification.
 function blocked(state, group) {
   const items = group.files.map((f) => state.handoffs[f]);
   const wait = (text, code) => ({ text, code });
   // Non-blocking answers wait for the role's next real session instead of opening one of their own.
-  if (items.every((h) => h.batch)) return wait(`batch handoff: opens together with the next handoff to ${roleName(group.to)}`);
+  if (items.every((h) => h.batch)) return wait(`batch handoff: opens together with the next handoff to ${roleName(group.to)}`, 'expected');
+  const start = notBefore(group.files);
+  if (start) return wait(`not before ${new Date(start).toLocaleString()}`, 'expected');
   // Hard stop: no development sprint past the release goal's limit until the owner updates it (RELEASE_GOAL).
   const sprintNo = String(group.round).match(/^SPRINT_(\d+)/);
   if (group.to === 'dev' && cfg.last_sprint && sprintNo && Number(sprintNo[1]) > cfg.last_sprint) {
     return wait(`last sprint limit (${cfg.last_sprint}): the Developer does not open for ${group.round}; the release goal must be updated`, 'last_sprint');
   }
-  const from = new Set(items.map((h) => h.from));
+  // A batched note is a side answer: it does not stand in for the round result the group waits for.
+  const from = new Set(items.filter((h) => !h.batch).map((h) => h.from));
   const waitFor = [...new Set(items.flatMap((h) => h.waitFor))].filter((r) => !from.has(r));
   if (waitFor.length) return wait(`waiting for a handoff from ${waitFor.map(roleName).join(', ')}`);
   const live = running(state);
@@ -244,8 +303,8 @@ function blocked(state, group) {
   const chromeUser = wantsChrome && live.find(([, s]) => s.chrome);
   if (chromeUser) return wait(`Chrome is in use by ${roleName(chromeUser[1].role)}`);
   const limitUntil = activeLimit(state, groupModel(state, group));
-  if (limitUntil >= FOREVER) return wait('held by the owner (lift with: runner.mjs resume)');
-  if (limitUntil) return wait(`usage limit: waiting until ${clock(limitUntil)}`);
+  if (limitUntil >= FOREVER) return wait('held by the owner (lift with: runner.mjs resume)', 'expected');
+  if (limitUntil) return wait(`usage limit: waiting until ${clock(limitUntil)}`, 'expected');
   if (overDailyCap(state)) return wait(`daily session cap (${cfg.daily_session_cap}) reached`, 'daily_cap');
   return null;
 }
@@ -561,7 +620,10 @@ function checkSessions(state) {
     if (session.status === 'running') {
       const alive = windows.has(session.window);
       const newEvent = event && event.time > (session.lastEvent || 0);
-      if (!alive || newEvent) {
+      // The turn may end before its last handoff has settled (SETTLE_MS): look again on the next ticks.
+      const written = event ? outgoing(session).map((f) => fs.statSync(path.join(HANDOFFS, f)).mtimeMs) : [];
+      const settledLate = written.length > 0 && event.time >= Math.max(...written);
+      if (!alive || newEvent || settledLate) {
         if (newEvent) session.lastEvent = event.time;
         if (outgoing(session).length) {
           finish(state, id, session, event);
@@ -598,6 +660,7 @@ function checkSessions(state) {
 function tick(state, dry) {
   intake(state);
   if (!dry) checkSessions(state);
+  const reasons = [];
   for (const group of groups(state)) {
     if (group.to === 'owner') {
       if (dry) {
@@ -610,6 +673,8 @@ function tick(state, dry) {
     }
     const reason = blocked(state, group);
     if (reason) {
+      // Expected waits (batched note, set hour, the owner's hold, a usage limit) are not a stall.
+      if (reason.code !== 'expected') reasons.push(`${roleName(group.to)} · ${group.round}: ${reason.text}`);
       if (dry) log(`[dry] waits: ${roleName(group.to)} · ${group.round}: ${reason.text}`);
       else if (reason.code === 'daily_cap' && state.warnings.dailyCap !== today()) {
         state.warnings.dailyCap = today();
@@ -627,6 +692,7 @@ function tick(state, dry) {
       notify(`could not open ${roleName(group.to)}: ${err.message.split('\n')[0]}`);
     }
   }
+  if (!dry) remind(state, reasons);
 }
 
 // ---------- commands ----------
@@ -677,7 +743,12 @@ function cmdStart(dry) {
   process.on('SIGTERM', cleanup);
   log(`runner started: ${REPO} (tmux: ${cfg.tmux_session})`);
   const loop = () => {
-    const s = loadState(); // re-read: `retry` may have changed it
+    let s;
+    try {
+      s = loadState(); // re-read: `retry` may have changed it
+    } catch (err) {
+      return log(`could not read the state file, will retry shortly: ${err.message}`);
+    }
     try {
       tick(s, false);
     } catch (err) {

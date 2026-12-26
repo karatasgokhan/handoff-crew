@@ -35,7 +35,8 @@ This is an independent project. It is not affiliated with or endorsed by Anthrop
 3. When that session stops and has written its own handoff, the runner records its token usage, archives the handoffs
    it read and the reports it superseded, and opens the next role.
 4. When a session stops without a handoff (a plan to approve, a question for you), or a handoff is addressed to
-   `owner`, you get a desktop notification. With Remote Control you can answer from your phone.
+   `owner`, you get a desktop notification. With Remote Control you can answer from your phone. If a session stays
+   idle without a handoff, the runner reminds it after 20 minutes (at most twice) and you every half hour.
 
 The runner never calls a model itself. It only starts sessions, watches files and keeps the books.
 
@@ -65,7 +66,7 @@ The runner never calls a model itself. It only starts sessions, watches files an
 - Node.js 18 or newer, tmux, git, and the GitHub CLI (`gh`)
 - A git repository you want the team to work on
 
-The template's default models are Fable 5.2 for the Product Lead and Opus 5.5 for everyone else. Change them in
+The template's default model is Opus 5.6 for every role. Change it in
 `team.json` to whatever your plan includes.
 
 ## Quick start
@@ -131,8 +132,9 @@ round: SPRINT_2
 wait_for: [ux]              # optional: do not open until the Designer's handoff for this round is here too
 parallel_with_dev: true     # optional: this work does not use the running system; may run alongside the Developer
 chrome: true                # optional: open with your own Chrome (e.g. a live check behind an access gate)
-model: claude-opus-5-5      # optional: another model for this session (must be listed in team.json)
+model: claude-opus-5-6      # optional: another model for this session (must be listed in team.json)
 batch: true                 # optional: non-blocking answer; rides along with the role's next session
+not_before: 2026-12-23T07:00 # optional: do not open before this local time; other work goes on
 ---
 # Handoff: Product Lead → Developer · 2026-12-19
 ...
@@ -154,7 +156,7 @@ Run from your project root.
 | `node docs/team/runner/runner.mjs ledger` | Tokens per round and role |
 | `node docs/team/runner/runner.mjs retry <handoff>` | Re-queues an unfinished or corrected handoff |
 | `node docs/team/runner/runner.mjs advisor "topic"` | Calls the Chief Advisor |
-| `node docs/team/runner/runner.mjs hold [all\|<model>]` | No new sessions on that model, e.g. `hold fable`; a role with a fallback model opens on it |
+| `node docs/team/runner/runner.mjs hold [all\|<model>]` | No new sessions on that model, e.g. `hold opus`; a role with a fallback model opens on it |
 | `node docs/team/runner/runner.mjs resume` | Lifts holds and usage-limit waits |
 | `node docs/team/runner/runner.mjs ack [handoff ...]` | Marks handoffs addressed to you as read and archives them |
 | `node docs/team/runner/runner.mjs autostart [off]` | Starts the runner at login (macOS LaunchAgent) |
@@ -169,7 +171,8 @@ Run from your project root.
 | `claude_command` | Path to the `claude` binary |
 | `remote_control` | Open sessions with `--remote-control`, so you can answer from the Claude app |
 | `roles.<key>` | `name`, `file` (role text), `model`, optional `fallback_model`, `effort`, `mode` (permission mode), optional `chrome` |
-| `model_restrictions` | Models reserved for some roles, e.g. `{ "claude-fable-5-2": ["pl"] }` |
+| `roles.<key>.round_models` | Optional: another model for narrower rounds, e.g. `[{ "round": "_FIX", "from": "pl", "model": "claude-sonnet-5-6" }]`; `round` is a regular expression, the first match wins |
+| `model_restrictions` | Optional: models reserved for some roles, e.g. `{ "claude-fable-5-2": ["pl"] }` |
 | `conflicts_with_dev` | Roles that never run at the same time as the Developer (they share the running system) |
 | `archive` | Per role, the report name prefixes of which only the newest stays; older ones move to `archive/` |
 | `close_delay_sec` | How long a finished session's window stays open |

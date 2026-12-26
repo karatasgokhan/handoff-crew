@@ -48,7 +48,7 @@ Keep it short. A role text is read in full at the start of every session of that
 
 ```json
 "roles": {
-  "sec": { "name": "Security Reviewer", "file": "08_SECURITY_REVIEWER.md", "model": "claude-opus-5-5", "effort": "medium", "mode": "auto" }
+  "sec": { "name": "Security Reviewer", "file": "08_SECURITY_REVIEWER.md", "model": "claude-opus-5-6", "effort": "medium", "mode": "auto" }
 },
 "archive": {
   "sec": ["security/SECURITY_REVIEW_"]

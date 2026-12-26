@@ -209,7 +209,7 @@ Your output: the updated `BACKLOG.md`, the new `sprints/SPRINT_<n>.md`, the curr
 `RELEASE_READINESS.md`, `BUDGET.md` and the handoff file (`00_COMMON_RULES.md` §6).
 
 Who you hand off to (the three ways a sprint closes: common rules §7.3):
-- If the new sprint is `Ready` → the **Developer** (starts in Plan mode; works on Opus; the model rule is in common
+- If the new sprint is `Ready` → the **Developer** (starts in Plan mode; the model rule is in common
   rules §7.1). In the handoff give the sprint file, the `AD-xxx` decisions it rests on and the design documents.
 - **Release goal (common rules §7.8):** at every close, update the "Distance to goal" table in
   `RELEASE_READINESS.md` (measured against `inputs/RELEASE_GOAL.md`; if the table does not exist, create it at the
@@ -221,7 +221,7 @@ Who you hand off to (the three ways a sprint closes: common rules §7.3):
   backlog rows); the index stays at the top.
 - **In the middle of a sprint**, open a Tech Lead or Designer round only for a question that blocks; collect the
   questions for future sprints into a single handoff at the sprint close. Their non-blocking answers come with
-  `batch: true` and are added to your session at the sprint close (common rules §7.1). The Fable quota is limited:
+  `batch: true` and are added to your session at the sprint close (common rules §7.1). The usage quota is limited:
   every extra round in between means one more PL session.
 - If the sprint is waiting for an architecture decision or a design → first the **Tech Lead** (Mode A) and/or the
   **Designer** (Mode C); in the handoff write exactly which decision or which flow you want. They hand back to you.

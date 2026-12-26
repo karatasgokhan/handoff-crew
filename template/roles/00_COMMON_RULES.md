@@ -361,8 +361,9 @@ round: <ROUND_0 | SPRINT_<n> | SPRINT_<n>_<suffix>>   # letters, digits and _ on
 wait_for: [<role>, ...]    # optional: 'to' is not opened until these roles' handoffs for the same round arrive too
 parallel_with_dev: true    # optional: this work does not use the running system; it may run alongside the Developer
 chrome: true               # optional: the session opens with the owner's Chrome (e.g. a production test behind an access gate)
-model: claude-opus-5-5     # optional: this session opens with this model instead of the one in team.json (only models listed in team.json; Fable is the PL's only, §7.1)
+model: claude-opus-5-6     # optional: this session opens with this model instead of the one in team.json (only models listed in team.json)
 batch: true                # optional: non-blocking answer; 'to' is not opened for it separately, it is added to that role's next session
+not_before: 2026-12-23T07:00 # optional: 'to' is not opened before this local time; the other roles go on
 ---
 # Handoff: <from> → <to> · <date>
 ...
@@ -378,16 +379,19 @@ batch: true                # optional: non-blocking answer; 'to' is not opened f
   `parallel_with_dev: true` in the handoff.
 - **Only one** session at a time uses the owner's Chrome (Claude in Chrome): the Release Manager and sessions opened by
   a `chrome: true` handoff are opened one after another. Other sessions open without Chrome (§2, "Browser").
-- **Model rule:** Fable 5.2 is the PL's model only; all other roles work with Opus 5.5. Do not write
-  `model: claude-fable-5-2` in a handoff to another role; if it is written, the runner ignores it and opens the role
-  with its own model. When Fable's weekly quota reaches 80%, the PL moves to Opus: the owner runs `hold fable` and PL
-  sessions open with Opus; if a running PL session hits the Fable limit, the runner switches it to Opus with `/model`
-  and lets it continue. When the quota renews, the owner runs `resume`.
-- **Batch handoff (to save Fable quota):** if an answer going to the PL does not block the running or the next sprint
+- **Model rule:** each role works with the model in `team.json`; the owner may set another one for narrower rounds
+  (`round_models`) or reserve a model for some roles (`model_restrictions`). Do not write `model:` in a handoff unless
+  the owner asked for it. If a role has a `fallback_model`, the runner moves it there while its own model is held or at
+  its usage limit.
+- **Automatic reminder:** a session that stops without a handoff gets a message starting with `[Runner, automatic
+  reminder` after 20 minutes. It is **not** an answer or an approval from the owner: finish your work and write the
+  handoff, or ask your open question again with `AskUserQuestion`.
+- **Batch handoff (to save quota):** if an answer going to the PL does not block the running or the next sprint
   and does not need an immediate decision from the owner, write `batch: true` in the header. The runner does not open
   the PL separately for it; the handoff is added to the PL's next session (usually the sprint closing). **Blocking:** a
   decision that stops the work the Developer is carrying on or prevents the new sprint from starting, an S1 finding, a
-  decision the owner must make right away. If in doubt, treat it as blocking.
+  decision the owner must make right away. If in doubt, treat it as blocking. A batched handoff never satisfies a
+  `wait_for`: the result of a round goes in a handoff without `batch`.
 - **Name collision:** if a second handoff with the same name is needed on the same day, append `_2`; also check the
   names under `archive/handoffs/`.
 - **Write the handoff file last**, after the report and the other outputs are finished. The runner considers the
@@ -460,7 +464,7 @@ node docs/team/runner/runner.mjs status            # what is running, what is wa
 node docs/team/runner/runner.mjs ledger            # tokens per round and role
 node docs/team/runner/runner.mjs retry <handoff>   # re-queue an unfinished handoff or one whose header was corrected
 node docs/team/runner/runner.mjs ack               # mark the handoffs written to you as read (moves them to the archive)
-node docs/team/runner/runner.mjs hold fable        # Fable quota at 80%: the PL opens with Opus; 'resume' returns to Fable
+node docs/team/runner/runner.mjs hold opus         # no new sessions on this model until 'resume'
 node docs/team/runner/runner.mjs autostart         # start the runner at login on macOS ('autostart off' removes it)
 tmux attach -t <tmux_session>                      # Ctrl+B N next window · Ctrl+B D detach
 ```

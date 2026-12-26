@@ -35,11 +35,9 @@ one at a time, ready to copy.
   read and the superseded reports to `archive/`, and writes the tokens to `runner/ledger.csv`.
 - The owner comes in only through `AskUserQuestion` questions, plan approval, approval of push / PR / merge, and
   desktop notifications.
-- Models (template defaults, set in `team.json`): Fable 5.2 belongs to the PL only (medium effort); every other role
-  runs on Opus 5.5 (Chief Advisor high, the rest medium). The runner ignores a request for a restricted model from
-  another role (`model_restrictions`). When the weekly quota of the PL's model nears its end, the owner runs
-  `hold fable`: the PL opens on its `fallback_model`; if a running PL session hits the limit, the runner switches it
-  with `/model` and lets it continue. Only the Release Manager and handoffs marked `chrome: true` use the owner's
+- Models (template defaults, set in `team.json`): every role runs on Opus 5.6 (Chief Advisor high, the rest medium).
+  Optional: `round_models` (a cheaper model for a role's narrower rounds), `model_restrictions` (a model reserved for
+  some roles) and `fallback_model` (used while the role's own model is held or at its limit). Only the Release Manager and handoffs marked `chrome: true` use the owner's
   Chrome.
 - Handoff header (mandatory; the first line of the file is `---`):
   ```
@@ -50,8 +48,9 @@ one at a time, ready to copy.
   wait_for: [role, ...]                    # not opened until these roles' handoffs for the same round arrive too
   parallel_with_dev: true                  # does not use the running system; may run alongside the Developer
   chrome: true                             # opens with the owner's Chrome
-  model: claude-opus-5-5                   # model for this session (only models listed in team.json)
+  model: claude-opus-5-6                   # model for this session (only models listed in team.json)
   batch: true                              # non-blocking answer: no session of its own; rides along with the next one
+  not_before: 2026-12-23T07:00             # not opened before this local time
   ---
   ```
   `to: owner` opens no session; the owner gets a notification (closed with `runner.mjs ack`). Handoffs you write as

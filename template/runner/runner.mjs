@@ -840,7 +840,7 @@ function cmdAck(names) {
 // Starts the runner at login (macOS LaunchAgent). The agent only runs `background`, a no-op when already running.
 function cmdAutostart(arg) {
   if (process.platform !== 'darwin') return console.error('macOS only.');
-  const label = `com.claude-team.runner.${(cfg.project || path.basename(REPO)).replace(/[^A-Za-z0-9.-]/g, '-')}`;
+  const label = `com.handoff-crew.runner.${(cfg.project || path.basename(REPO)).replace(/[^A-Za-z0-9.-]/g, '-')}`;
   const plist = path.join(os.homedir(), 'Library', 'LaunchAgents', `${label}.plist`);
   const uid = process.getuid();
   const launchctl = (...args) => {

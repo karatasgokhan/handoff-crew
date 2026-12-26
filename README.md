@@ -1,4 +1,4 @@
-# claude-team
+# handoff-crew
 
 Run a small software team of Claude Code sessions on your own repository: a Product Lead, a Developer and a Tester,
 and if you want them a Tech Lead, a Release Manager, a Designer and a Chief Advisor. Each role is a separate session
@@ -6,6 +6,9 @@ with its own instructions. They talk to each other only through handoff files, a
 handoff arrives. You stay the project owner: you answer questions, approve plans and approve every push and merge.
 
 No framework and no dependencies: one Node script, tmux, and Markdown files in your repository.
+
+This is an independent project. It is not affiliated with or endorsed by Anthropic. It was first published as
+`claude-team`; old links redirect here.
 
 <!-- Add a screenshot or a short GIF of the tmux session here: docs/images/runner.png -->
 
@@ -68,25 +71,25 @@ The template's default models are Fable 5.2 for the Product Lead and Opus 5.5 fo
 ## Quick start
 
 ```bash
-git clone https://github.com/karatasgokhan/claude-team.git
+git clone https://github.com/karatasgokhan/handoff-crew.git
 ```
 
 Optional machine setup (read "Machine setup" below first; it changes your global Claude Code configuration):
 
 ```bash
-bash claude-team/setup.sh /path/to/your-project
+bash handoff-crew/setup.sh /path/to/your-project
 ```
 
 Install the team layout into your project:
 
 ```bash
-bash claude-team/install-team.sh /path/to/your-project "Product Name"
+bash handoff-crew/install-team.sh /path/to/your-project "Product Name"
 ```
 
 Or start smaller, and add the modules that fit your product:
 
 ```bash
-bash claude-team/install-team.sh /path/to/your-project "Product Name" --team minimal --with data-accuracy
+bash handoff-crew/install-team.sh /path/to/your-project "Product Name" --team minimal --with data-accuracy
 ```
 
 | `--team` | Roles |

@@ -1,6 +1,6 @@
 ---
 name: team-setup
-description: Set up the claude-team layout (runner plus the roles Product Lead, Designer, Tester, Developer, Tech Lead, Release Manager, Chief Advisor) in a project, or answer questions about how the layout works.
+description: Set up the handoff-crew layout (runner plus the roles Product Lead, Designer, Tester, Developer, Tech Lead, Release Manager, Chief Advisor) in a project, or answer questions about how the layout works.
 ---
 
 # Team setup (runner layout)
@@ -12,7 +12,7 @@ one at a time, ready to copy.
 
 ## Sources
 
-- **Template and scripts:** the owner's clone of the `claude-team` repository (`<claude-team>` below; ask for its path
+- **Template and scripts:** the owner's clone of the `handoff-crew` repository (`<handoff-crew>` below; ask for its path
   if you do not know it).
   - `setup.sh [<repo> ...]`: machine setup (tmux, osv-scanner, typescript-language-server, the Karpathy guidelines,
     five plugins, the lint hook, the OSV + Sonnet pre-push check) and, per repository, a pre-push hook that refuses
@@ -66,8 +66,8 @@ one at a time, ready to copy.
    Chief Advisor) for a product with a user interface and a release goal to hold. Modules: `published-package` if
    the product ships an SDK, library or embedded widget; `data-accuracy` if its value rests on the numbers it shows;
    `legacy-cleanup` if the code base comes from an earlier life. Then
-   `bash <claude-team>/setup.sh <repo>` (pre-push hook) and
-   `bash <claude-team>/install-team.sh <repo> "Product Name" --team <size> --with <modules>`.
+   `bash <handoff-crew>/setup.sh <repo>` (pre-push hook) and
+   `bash <handoff-crew>/install-team.sh <repo> "Product Name" --team <size> --with <modules>`.
 3. Talk to the owner, inspect the code, then write:
    - `inputs/PRODUCT_INPUT_<date>.md`: decisions (IN-xx, each labelled: Decided / Consultant's recommendation /
      Finding / PL prioritizes), findings of the code audit, the primary and the supporting role.

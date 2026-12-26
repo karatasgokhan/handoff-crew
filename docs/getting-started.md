@@ -6,7 +6,7 @@ on step 3.
 ## 1. Install the layout
 
 ```bash
-bash claude-team/install-team.sh /path/to/your-project "Product Name"
+bash handoff-crew/install-team.sh /path/to/your-project "Product Name"
 ```
 
 Add `--team minimal` or `--team standard` for a smaller team, and `--with <module,...>` for the optional modules
@@ -55,7 +55,7 @@ The role texts are written as templates. Placeholders look like `<this>`. At min
 The quickest way is to let Claude do it. Copy the setup skill once:
 
 ```bash
-mkdir -p ~/.claude/skills && cp -r claude-team/skill/team-setup ~/.claude/skills/
+mkdir -p ~/.claude/skills && cp -r handoff-crew/skill/team-setup ~/.claude/skills/
 ```
 
 Then open Claude Code in your project and ask it to set up the team with the `team-setup` skill. It will interview

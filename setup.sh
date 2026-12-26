@@ -1,5 +1,5 @@
 #!/bin/bash
-# Machine setup for claude-team. Safe to re-run: every step checks before it changes anything.
+# Machine setup for handoff-crew. Safe to re-run: every step checks before it changes anything.
 #   bash setup.sh                 global setup (once per machine)
 #   bash setup.sh <repo> [...]    + pre-push check in the given repositories (once per project)
 #

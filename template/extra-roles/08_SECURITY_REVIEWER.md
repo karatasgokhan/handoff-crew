@@ -1,6 +1,6 @@
 # Role: Security Reviewer, <product>
 
-> An example of an extra role (see `docs/adding-a-role.md` in the claude-team repository). The runner gives this text
+> An example of an extra role (see `docs/adding-a-role.md` in the handoff-crew repository). The runner gives this text
 > to the session when it opens (common rules §7); the settings are in `team.json` (`sec`).
 
 ---

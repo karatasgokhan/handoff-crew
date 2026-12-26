@@ -7,8 +7,7 @@ handoff arrives. You stay the project owner: you answer questions, approve plans
 
 No framework and no dependencies: one Node script, tmux, and Markdown files in your repository.
 
-This is an independent project. It is not affiliated with or endorsed by Anthropic. It was first published as
-`claude-team`; old links redirect here.
+This is an independent project. It is not affiliated with or endorsed by Anthropic.
 
 <!-- Add a screenshot or a short GIF of the tmux session here: docs/images/runner.png -->
 
@@ -56,7 +55,7 @@ The runner never calls a model itself. It only starts sessions, watches files an
 - **Safety by design**: the Developer works in plan mode; nobody pushes to `main`; the Release Manager never touches
   a secret value and asks for approval at every checkpoint; a pre-push hook scans new dependencies (OSV) and reviews
   the pushed diff.
-- **A setup skill** (`skill/team-setup/`): lets a Claude session act as your setup consultant and adapt the role texts
+- **A setup skill** (`skill/team-setup/`): acts as your setup consultant and adapts the role texts
   to your project.
 
 ## Requirements
@@ -107,7 +106,7 @@ bash handoff-crew/install-team.sh /path/to/your-project "Product Name" --team mi
 
 This creates `docs/team/` in your project with the runner, `team.json` and the role texts. Nothing existing is
 overwritten. The role texts are templates: sections 1 and 2 of `00_COMMON_RULES.md` (product and environment) and the
-placeholders in the role files must be filled in for your project. The fastest way is to let Claude do it with the
+placeholders in the role files must be filled in for your project. The fastest way is the
 setup skill; see [docs/getting-started.md](docs/getting-started.md) for the full walkthrough.
 
 Then, from your project root:
